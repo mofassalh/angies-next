@@ -63,7 +63,11 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
     })
   }, [])
 
-  const s = settings
+  // PREVIEW ONLY - remove before merge
+  const s = { ...settings,
+    hero_title1: 'Flame-Grilled', hero_title2: 'Kebabs • Burgers', hero_title3: '& Legendary HSPs',
+    hero_subtitle: 'Unforgettable flavour, freshly carved off the spit.', hero_badge: '💯 Halal',
+    hero_image1: '/hero-preview/desktop.jpg', hero_image2: '/hero-preview/mobile.jpg' }
   const line1 = (s.hero_title1 || '').trim()
   const line2 = (s.hero_title2 || '').trim()
   const line3 = (s.hero_title3 || '').trim()
