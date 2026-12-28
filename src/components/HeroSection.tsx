@@ -1,13 +1,28 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import { getImageProps } from 'next/image'
+import localFont from 'next/font/local'
 import { createClient } from '@/lib/supabase'
 import { RESTAURANT_ID } from '@/lib/restaurant'
+import { withLaunchContent } from '@/lib/heroLaunch'
+
+const heroDisplay = localFont({ src: '../fonts/anton-400.woff2', weight: '400', display: 'swap' })
 
 interface HeroProps {
   onOrderClick: () => void
 }
+
+const parseList = (v: any): string[] => {
+  if (Array.isArray(v)) return v.map(String)
+  try { const a = JSON.parse(v); return Array.isArray(a) ? a.map(String) : [] } catch { return [] }
+}
+
+// Uppercase headline, but keep a plural "s" small: "HSPs", not "HSPS".
+const headline = (text: string) =>
+  text.split(/(\b[A-Z]{2,}s\b)/).map((part, i) =>
+    /^[A-Z]{2,}s$/.test(part) ? <span key={i} style={{ textTransform: 'none' }}>{part}</span> : part
+  )
 
 export default function HeroSection({ onOrderClick }: HeroProps) {
   const [settings, setSettings] = useState<any>({})
@@ -15,10 +30,9 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    const CACHE_KEY = `hero_cache_${RESTAURANT_ID}`
+    const CACHE_KEY = `hero_cache_v4_${RESTAURANT_ID}`
     const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 
-    // Load from cache instantly
     try {
       const cached = localStorage.getItem(CACHE_KEY)
       if (cached) {
@@ -31,7 +45,6 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
       }
     } catch {}
 
-    // Always fetch fresh data in background
     const supabase = createClient()
     Promise.all([
       supabase.from('settings').select('*').eq('restaurant_id', RESTAURANT_ID),
@@ -40,181 +53,124 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
       const map: any = {}
       settingsData?.forEach((r: any) => { map[r.key] = r.value })
       setSettings(map)
-      if (galleryData && galleryData.length > 0) setGallery(galleryData)
+      setGallery(galleryData || [])
       setLoaded(true)
-      // Save to cache
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           data: { settings: map, gallery: galleryData || [] },
-          ts: Date.now()
+          ts: Date.now(),
         }))
       } catch {}
     })
   }, [])
 
-  const businessName = settings.business_name || 'Our Restaurant'
-  const tagline = settings.tagline || 'Order online for pickup or delivery'
-  const badge = settings.hero_badge || ''
-  const heroTitle1 = settings.hero_title1 || 'Fresh &'
-  const heroTitle2 = settings.hero_title2 || 'Flavourful'
-  const heroTitle3 = settings.hero_title3 || 'Every Time'
-  const primaryColor = settings.primary_color || '#F5C800'
-  const locationCount = settings.location_count || '1'
-  const menuItemCount = settings.menu_item_count || '50+'
-  const rating = settings.hero_rating || '4.8★'
-  const popularItem = settings.popular_item || 'Our Best Seller'
+  const s = withLaunchContent(settings)
+  const line1 = (s.hero_title1 || '').trim()
+  const line2 = (s.hero_title2 || '').trim()
+  const line3 = (s.hero_title3 || '').trim()
+  const subline = (s.hero_subtitle || s.tagline || '').trim()
+  const badge = (s.hero_badge || '').trim()
+  const primary = s.primary_color || '#F4C400'
+  const chips = parseList(s.category_order).slice(0, 5)
 
-  const images = gallery.length >= 4
-    ? gallery.map((g: any) => g.image_url)
-    : [
-        settings.hero_image1 || '',
-        settings.hero_image2 || '',
-        settings.hero_image3 || '',
-        settings.hero_image4 || '',
-      ]
-
-  if (!loaded) return (
-    <section className="pt-16 flex items-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #FFFDF0 0%, #FFF9D6 50%, #FFFEF5 100%)' }}>
-      <style>{`
-        @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
-        .sk { background: linear-gradient(90deg,#f0e8a0 25%,#e8d870 50%,#f0e8a0 75%); background-size:800px 100%; animation:shimmer 1.5s infinite; border-radius:6px; }
-      `}</style>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <div className="sk h-6 w-40 mb-6 rounded-full" />
-            <div className="sk h-10 w-64 mb-3" />
-            <div className="sk h-10 w-48 mb-3" />
-            <div className="sk h-10 w-56 mb-8" />
-            <div className="sk h-5 w-80 mb-2" />
-            <div className="sk h-5 w-60 mb-8" />
-            <div className="flex gap-4 mb-12">
-              <div className="sk h-12 w-32 rounded-full" />
-              <div className="sk h-12 w-32 rounded-full" />
-            </div>
-            <div className="flex gap-8 pt-8 border-t border-yellow-200">
-              <div><div className="sk h-7 w-10 mb-1" /><div className="sk h-4 w-16" /></div>
-              <div><div className="sk h-7 w-10 mb-1" /><div className="sk h-4 w-16" /></div>
-              <div><div className="sk h-7 w-10 mb-1" /><div className="sk h-4 w-16" /></div>
-            </div>
-          </div>
-          <div className="flex justify-center">
-            <div className="relative w-72 h-72 lg:w-96 lg:h-96">
-              <div className="sk absolute inset-0 rounded-full" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
+  // Admin "Hero Images": 1 = desktop, 2 = phone.
+  const desktopSrc = s.hero_image1 || gallery[0]?.image_url || ''
+  const mobileSrc = s.hero_image2 || desktopSrc
+  const alt = [line1, line2, line3].filter(Boolean).join(' ') || 'Our food'
+  const desktopImg = desktopSrc
+    ? getImageProps({ src: desktopSrc, alt, width: 1876, height: 1299, sizes: '73vw' }).props : null
+  const mobileImg = mobileSrc
+    ? getImageProps({ src: mobileSrc, alt, width: 950, height: 1909, sizes: '100vw' }).props : null
 
   return (
-    <section className="pt-16 flex items-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #FFFDF0 0%, #FFF9D6 50%, #FFFEF5 100%)' }}>
+    <section className="pt-16" style={{ background: '#FBF7EE' }}>
+      <style>{`
+        .ah { position: relative; height: 736px; overflow: hidden; background: #FBF7EE; color: #1F1A15; }
+        .ah-ph { position: absolute; top: 0; right: 0; bottom: 0; width: 73%; }
+        .ah-ph img { width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+        .ah-ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #FBF7EE 0,
+          rgba(251,247,238,.88) 12%, rgba(251,247,238,.45) 22%, rgba(251,247,238,0) 34%); }
+        .ah-in { position: relative; height: 100%; max-width: 1280px; margin: 0 auto; padding: 0 32px;
+          display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+        .ah-h1 { margin: 0; line-height: 1.12; text-transform: uppercase; font-weight: 400; }
+        .ah-l1, .ah-l2 { display: block; }
+        .ah-l1, .ah-l3 { font-size: 54px; }
+        .ah-l2 { font-size: 70px; }
+        .ah-l3 { position: relative; display: inline-block; z-index: 0; padding: 0 18px; margin-left: -8px; }
+        .ah-l3::before { content: ""; position: absolute; inset: 8% 0 2%; z-index: -1; background: var(--ah-c);
+          transform: rotate(-1deg); clip-path: polygon(1% 12%,30% 5%,58% 0,99% 3%,97% 45%,100% 90%,60% 96%,12% 100%,0 88%,3% 50%); }
+        .ah-sub { margin: 20px 0 0; font-size: 18px; font-weight: 500; max-width: 480px; }
+        .ah-badge { display: inline-block; margin-top: 14px; background: #FFFDF6; border: 1px solid #E5DEC9;
+          border-radius: 999px; padding: 6px 15px; font-size: 15px; font-weight: 700; }
+        .ah-btns { display: flex; gap: 14px; margin-top: 26px; }
+        .ah-btn { border-radius: 999px; padding: 16px 32px; font-size: 16px; font-weight: 700; white-space: nowrap;
+          box-shadow: 0 4px 14px rgba(0,0,0,.12); transition: filter .15s, transform .15s; }
+        .ah-btn:hover { filter: brightness(.95); }
+        .ah-btn:active { transform: scale(.98); }
+        .ah-btn:focus-visible, .ah-chip:focus-visible { outline: 3px solid #1F1A15; outline-offset: 2px; }
+        .ah-chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; max-width: 520px; }
+        .ah-chip { background: #FDFBF5; border: 1px solid #E5DEC9; border-radius: 999px; padding: 6px 13px; font-size: 13px; }
+        .ah-chip:hover { border-color: var(--ah-c); }
 
-      <div className="absolute top-20 right-0 w-96 h-96 rounded-full opacity-20"
-        style={{ background: primaryColor, filter: 'blur(80px)' }} />
-      <div className="absolute bottom-20 left-0 w-64 h-64 rounded-full opacity-10"
-        style={{ background: primaryColor, filter: 'blur(60px)' }} />
+        @media (min-width: 768px) and (max-width: 1100px) {
+          .ah { height: 600px; }
+          .ah-ph { width: 62%; }
+          .ah-l1, .ah-l3 { font-size: 38px; }
+          .ah-l2 { font-size: 48px; }
+          .ah-sub { font-size: 16px; max-width: 340px; }
+          .ah-chips { max-width: 340px; }
+        }
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full relative" style={{ zIndex: 1 }}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        @media (max-width: 767px) {
+          .ah { height: calc(100svh - 64px); min-height: 580px; max-height: 860px; }
+          .ah-ph { width: 100%; }
+          .ah-ph img { object-position: center bottom; }
+          .ah-ph::after { background:
+            linear-gradient(180deg, #FBF7EE 0, rgba(251,247,238,.94) 21%, rgba(251,247,238,.7) 28%, rgba(251,247,238,0) 40%),
+            linear-gradient(0deg, rgba(70,43,22,.9) 0, rgba(70,43,22,.6) 8%, rgba(70,43,22,0) 17%); }
+          .ah-in { padding: 18px 16px 20px; align-items: center; justify-content: flex-start; text-align: center; }
+          .ah-h1 { line-height: 1.1; }
+          .ah-l1, .ah-l3 { font-size: clamp(26px, 8.2vw, 36px); }
+          .ah-l2 { font-size: clamp(34px, 11vw, 48px); }
+          .ah-l3 { padding: 0 14px; margin-left: 0; }
+          .ah-sub { margin-top: 10px; font-size: clamp(12.5px, 3.7vw, 16px); font-weight: 600; }
+          .ah-badge { margin-top: 8px; padding: 4px 13px; font-size: 14px; }
+          .ah-chips { display: none; }
+          .ah-btns { width: 100%; gap: 10px; margin-top: auto; }
+          .ah-btn { flex: 1; padding: 16px 8px; }
+        }
+      `}</style>
 
-          {/* Left — Text */}
-          <div>
-            {badge && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-6"
-                style={{ background: '#FFF3B0', color: '#1A1A1A' }}>
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: primaryColor }}></span>
-                {badge}
+      <div className="ah" style={{ ['--ah-c' as any]: primary }}>
+        {loaded && desktopImg && mobileImg && (
+          <picture className="ah-ph">
+            <source media="(max-width: 767px)" srcSet={mobileImg.srcSet} sizes="100vw" />
+            <img {...desktopImg} loading="eager" fetchPriority="high" />
+          </picture>
+        )}
+
+        {loaded && (
+          <div className="ah-in">
+            {(line1 || line2 || line3) && (
+              <h1 className={`ah-h1 ${heroDisplay.className}`}>
+                {line1 && <span className="ah-l1">{headline(line1)}</span>}
+                {line2 && <span className="ah-l2">{headline(line2)}</span>}
+                {line3 && <span className="ah-l3">{headline(line3)}</span>}
+              </h1>
+            )}
+            {subline && <p className="ah-sub">{subline}</p>}
+            {badge && <span className="ah-badge">{badge}</span>}
+            <div className="ah-btns">
+              <button onClick={onOrderClick} className="ah-btn" style={{ background: primary }}>Order Now →</button>
+              <button onClick={onOrderClick} className="ah-btn" style={{ background: '#FDFBF5' }}>View Menu</button>
+            </div>
+            {chips.length > 0 && (
+              <div className="ah-chips">
+                {chips.map(c => <button key={c} onClick={onOrderClick} className="ah-chip">{c}</button>)}
               </div>
             )}
-
-            <h1 className="text-5xl lg:text-6xl font-bold leading-tight mb-6"
-              style={{ fontFamily: 'var(--font-display)', color: '#1A1A1A' }}>
-              {heroTitle1}{' '}
-              <span style={{ color: '#D4A900' }}>{heroTitle2}</span>
-              <br />
-              {heroTitle3}
-            </h1>
-
-            <p className="text-lg text-gray-500 mb-8 leading-relaxed max-w-md">
-              {tagline}
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4">
-              <button onClick={onOrderClick}
-                className="px-8 py-4 rounded-full font-semibold text-base transition-all hover:shadow-lg hover:scale-105 active:scale-95"
-                style={{ background: primaryColor, color: '#1A1A1A' }}>
-                Order Now
-              </button>
-              <button onClick={onOrderClick}
-                className="px-8 py-4 rounded-full font-semibold text-base border-2 transition-all hover:bg-yellow-50"
-                style={{ borderColor: primaryColor, color: '#1A1A1A' }}>
-                View Menu
-              </button>
-            </div>
-
-            <div className="flex gap-8 mt-12 pt-8 border-t border-yellow-100">
-              <div>
-                <div className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{locationCount}</div>
-                <div className="text-sm text-gray-500">Locations</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{menuItemCount}</div>
-                <div className="text-sm text-gray-500">Menu Items</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{rating}</div>
-                <div className="text-sm text-gray-500">Rating</div>
-              </div>
-            </div>
           </div>
-
-          {/* Right — Food Collage */}
-          <div className="relative flex justify-center items-center">
-            <div className="relative w-72 h-72 lg:w-96 lg:h-96">
-              <div className="absolute inset-0 rounded-full"
-                style={{ background: 'linear-gradient(135deg, #FFF3B0, #FFE566)' }} />
-
-              {images[0] && (
-                <div className="absolute inset-4 rounded-full overflow-hidden shadow-2xl" style={{background: "#FFE566"}}>
-                  <Image src={images[0]} alt="food" fill className="object-cover" sizes="400px" priority placeholder="blur" blurDataURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" />
-                </div>
-              )}
-              {images[1] && (
-                <div className="absolute -top-2 -right-2 w-24 h-24 rounded-2xl overflow-hidden shadow-xl border-4 border-white" style={{background: "#FFE566"}}>
-                  <Image src={images[1]} alt="food" fill className="object-cover" sizes="96px" />
-                </div>
-              )}
-              {images[2] && (
-                <div className="absolute -bottom-2 -left-2 w-24 h-24 rounded-2xl overflow-hidden shadow-xl border-4 border-white" style={{background: "#FFE566"}}>
-                  <Image src={images[2]} alt="food" fill className="object-cover" sizes="96px" />
-                </div>
-              )}
-              {images[3] && (
-                <div className="absolute -bottom-4 right-8 w-20 h-20 rounded-2xl overflow-hidden shadow-lg border-4 border-white" style={{background: "#FFE566"}}>
-                  <Image src={images[3]} alt="food" fill className="object-cover" sizes="80px" />
-                </div>
-              )}
-
-              <div className="absolute -top-4 left-4 bg-white rounded-2xl shadow-lg px-3 py-2 flex items-center gap-2">
-                <span className="text-xl">🔥</span>
-                <div>
-                  <div className="text-xs font-bold text-gray-800">Most Popular</div>
-                  <div className="text-xs text-gray-400">{popularItem}</div>
-                </div>
-              </div>
-
-              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-white rounded-2xl shadow-lg px-3 py-2 flex items-center gap-2 whitespace-nowrap">
-                <span className="text-xl">⭐</span>
-                <div>
-                  <div className="text-xs font-bold text-gray-800">{rating} Rating</div>
-                  <div className="text-xs text-gray-400">500+ reviews</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   )
