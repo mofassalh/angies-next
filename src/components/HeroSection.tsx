@@ -122,7 +122,7 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
         }
 
         @media (max-width: 767px) {
-          .ah { height: calc(100svh - 64px); min-height: 580px; max-height: 860px; }
+          .ah { height: calc(100svh - 64px); min-height: 580px; max-height: 166vw; }
           .ah-ph { width: 100%; }
           .ah-ph img { object-position: center bottom; }
           .ah-ph::after { background:
