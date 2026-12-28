@@ -16,7 +16,7 @@ const LAUNCH: Record<number, Launch> = {
     hero_subtitle: { was: is(''), now: 'Unforgettable flavour, freshly carved off the spit.' },
     hero_badge: { was: is("Melbourne's Favourite Halal Feast Since 2015"), now: '💯 Halal' },
     hero_image1: { was: oldUpload(1), now: '/hero/angies-desktop.jpg' },
-    hero_image2: { was: oldUpload(2), now: '/hero/angies-phone.jpg' },
+    hero_image2: { was: oldUpload(2), now: '/hero/angies-phone-2.jpg' },
   },
 }
 
