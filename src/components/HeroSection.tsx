@@ -5,6 +5,7 @@ import { getImageProps } from 'next/image'
 import localFont from 'next/font/local'
 import { createClient } from '@/lib/supabase'
 import { RESTAURANT_ID } from '@/lib/restaurant'
+import { withLaunchContent } from '@/lib/heroLaunch'
 
 const heroDisplay = localFont({ src: '../fonts/anton-400.woff2', weight: '400', display: 'swap' })
 
@@ -63,7 +64,7 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
     })
   }, [])
 
-  const s = settings
+  const s = withLaunchContent(settings)
   const line1 = (s.hero_title1 || '').trim()
   const line2 = (s.hero_title2 || '').trim()
   const line3 = (s.hero_title3 || '').trim()
