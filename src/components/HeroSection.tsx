@@ -126,7 +126,7 @@ export default function HeroSection({ onOrderClick }: HeroProps) {
           .ah-ph { width: 100%; }
           .ah-ph img { object-position: center bottom; }
           .ah-ph::after { background:
-            linear-gradient(180deg, #FBF7EE 0, rgba(251,247,238,.94) 21%, rgba(251,247,238,.7) 28%, rgba(251,247,238,0) 40%),
+            linear-gradient(180deg, #FBF7EE 0, rgba(251,247,238,.94) 24%, rgba(251,247,238,.6) 32%, rgba(251,247,238,0) 38%),
             linear-gradient(0deg, rgba(70,43,22,.9) 0, rgba(70,43,22,.6) 8%, rgba(70,43,22,0) 17%); }
           .ah-in { padding: 18px 16px 20px; align-items: center; justify-content: flex-start; text-align: center; }
           .ah-h1 { line-height: 1.1; }
